@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0f11" media="(prefers-color-scheme: dark)"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Manhunt — chasseurs contre fuyards</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f3f0e8;--sf:#fff;--tx:#1c1b18;--mu:#6d695f;--bd:#ddd8cc;--hu:#d6341f;--ru:#0e8a5f;--ac:#1c1b18;--ac-tx:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0f11;--sf:#171a1e;--tx:#ecebe6;--mu:#9b9a92;--bd:#292d33;--hu:#e5483a;--ru:#139a68;--ac:#ecebe6;--ac-tx:#0d0f11}}
+:root[data-theme="dark"]{--bg:#0d0f11;--sf:#171a1e;--tx:#ecebe6;--mu:#9b9a92;--bd:#292d33;--hu:#e5483a;--ru:#139a68;--ac:#ecebe6;--ac-tx:#0d0f11}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+[hidden]{display:none!important}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline}
+header b{font-size:20px;letter-spacing:.14em}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:28px;margin:.2em 0}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.09em;margin:0 0 10px;display:flex;justify-content:space-between}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+.center{text-align:center}.mu{color:var(--mu)}
+.row{display:flex;gap:8px}
+.btn{font:inherit;font-weight:600;border:1.5px solid transparent;border-radius:12px;padding:12px 16px;background:var(--ac);color:var(--ac-tx);cursor:pointer;min-height:44px}
+.btn.out{background:transparent;color:var(--tx);border-color:var(--bd)}
+.btn.hu{background:var(--hu);color:#fff}
+.btn.big{width:100%;margin-top:12px;padding:16px;font-size:18px}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+input{font:inherit;flex:1;min-width:0;padding:12px;border-radius:12px;border:1.5px solid var(--bd);background:var(--bg);color:var(--tx)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:4px 6px 4px 12px}
+.chip button{border:0;background:none;color:var(--mu);font-size:18px;cursor:pointer;padding:0 6px}
+.set{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--bd);background:transparent;color:var(--tx);font-size:20px;cursor:pointer}
+.stp output{min-width:92px;text-align:center;font-weight:700;font-size:14px}
+.ph{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.timer{font:700 clamp(60px,22vw,110px)/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin:8px 0}
+.alert{margin:12px 0;padding:12px;border-radius:12px;background:var(--hu);color:#fff;font-weight:700;animation:p .8s infinite alternate}
+@keyframes p{to{opacity:.55}}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.role{padding:22px 16px;border-radius:16px;margin:16px 0 4px;color:#fff}
+.role.hu,.res.hu{background:var(--hu);color:#fff}
+.role.ru,.res.ru{background:var(--ru);color:#fff}
+.role span,.res span{font-size:56px;display:block}
+.role b{font-size:26px}
+.role p,.res p{margin:6px 0 0}
+.res p{color:#fff}
+summary{cursor:pointer}
+canvas{width:100%;aspect-ratio:1;border-radius:16px;border:1px solid var(--bd);display:block}
+.bn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bn .btn{flex:1;min-width:130px}
+select{font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--bd);background:var(--bg);color:var(--tx)}
+:root.dk{--bg:#050607;--sf:#0f1215;--tx:#f1f1ec;--mu:#8e9096;--bd:#23282e;--hu:#ff4136;--ru:#19c37d;--ac:#f1f1ec;--ac-tx:#050607}
+.hero{text-align:center;padding:28px 8px 14px}
+.logo{font:900 40px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.14em}
+.tile{display:block;width:100%;text-align:left;padding:18px;border-radius:16px;border:1.5px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;margin-bottom:12px;cursor:pointer}
+.tile b{display:block;font-size:20px;margin-bottom:2px}.tile small{color:var(--mu)}.tile.hu{border-color:var(--hu)}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:14px;border-radius:12px;border:1.5px solid var(--bd);background:transparent;color:var(--tx);font:inherit;font-weight:600;cursor:pointer}.seg button.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
+.code{font:800 56px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;margin:6px 0 10px}
+.chk{display:flex;gap:10px;align-items:center;padding:4px 0 10px}.chk input{flex:none;width:22px;height:22px}
+#cc{font:700 30px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.4em;text-align:center;text-transform:uppercase}
+ol{padding-left:20px;margin:10px 0 0}
+.mapw{position:relative;isolation:isolate;height:260px;margin-bottom:14px;border-radius:16px;border:1px solid var(--bd);overflow:hidden;background:var(--sf);cursor:pointer}
+.mapw.fs{position:fixed;inset:0;z-index:2000;height:auto;margin:0;border:0;border-radius:0;cursor:auto}
+#mapc{position:absolute!important;inset:0;width:100%;height:100%;background:var(--sf);font:inherit}
+.mapt{position:absolute;top:10px;right:10px;z-index:1100;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;pointer-events:none}
+.mapb{position:absolute;z-index:1100;font:inherit;font-weight:600;border:1.5px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:12px;min-height:44px;min-width:44px;padding:8px 14px;cursor:pointer}
+.mapb[data-mp="close"]{top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;font-size:20px;line-height:1}
+.mapq{position:absolute;z-index:1100;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:8px}
+.mapq .mapb{position:static}
+.mapw.fs .leaflet-top{top:env(safe-area-inset-top,0px)}
+.mapw.fs .leaflet-bottom{bottom:env(safe-area-inset-bottom,0px)}
+.mk{position:relative}
+.mk i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4)}
+.mk span{position:absolute;left:0;top:-34px;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.94);color:#1c1b18;font:600 12px/1.3 ui-sans-serif,system-ui,sans-serif;padding:1px 7px;border-radius:99px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}}
+:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
+</style>
+</head>
+<body>
+<header><b>🎯 MANHUNT</b><span class="mu">Chasseurs contre fuyards</span></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var OFF=0;const sn=()=>+new Date()+OFF;
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=ms=>{ms=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(ms/60)).padStart(2,"0")+":"+String(ms%60).padStart(2,"0")};
+const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={pc:30,sr:150,lp:60,cr:150,names:[],hunters:1,head:2,dur:30,ping:5,rad:500,rd:20,ri:5,tl:1,tc:'#ffd400',cn:3,cg:2,p_freeze:3,p_decoy:2,jt:10,jf:3,jc:2,jl:5,p_ghost:3,p_shield:2,p_radar:4,p_sprint:2,p_jam:3,p_force:3,p_lr:2,p_siren:2,on:"",oc:"",users:{},me:"",hist:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem("manhunt")||"{}"))}catch(e){}
+if(S.ps==null)S.ps=(S.ping==null?5:S.ping)*60;
+const fmtS=v=>v<60?v+" s":v%60?Math.floor(v/60)+" min "+v%60+" s":v/60+" min";
+const save=()=>{try{localStorage.setItem("manhunt",JSON.stringify(S))}catch(e){}};
+let U=null,AM=null,MSG='',CF={own:0,code:'',role:'h',cp:0,zn:1,rv:0,ra:0,cx:0,bx:[],dn:'',di:'',de:'ghost',bo:1,jn:1,ce:0,ca:0,an:1},screen='load',G=null,ri=0,shown=false,ac=null,wl=null;
+const LIM={pc:[5,100],ps:[0,1800],sr:[50,500],lp:[30,200],cr:[50,500],cn:[1,10],cg:[1,10],p_freeze:[0,20],p_decoy:[0,20],jt:[0,50],jf:[1,30],jc:[0,10],jl:[1,50],p_ghost:[0,20],p_shield:[0,20],p_radar:[0,20],p_sprint:[0,20],p_jam:[0,20],p_force:[0,20],p_lr:[0,20],p_siren:[0,20],hunters:[1,1],head:[0,15],dur:[5,180],ping:[0,30],rad:[100,3000],rd:[5,120],ri:[1,30]};
+
+function beep(n=1){
+  if(S.sn!==0)try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();
+    for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.25;const t=ac.currentTime+i*.3;o.start(t);o.stop(t+.18)}}catch(e){}
+  if(S.vb!==0)try{navigator.vibrate&&navigator.vibrate(n>1?[200,100,200]:300)}catch(e){}
+}
+const stp=(k,l,v,s=1)=>`<div class="set"><b>${l}</b><div class="stp"><button data-a="st" data-k="${k}" data-d="${-s}" aria-label="Moins">−</button><output>${v}</output><button data-a="st" data-k="${k}" data-d="${s}" aria-label="Plus">+</button></div></div>`;
+
+const ic=i=>String(i).startsWith('data:image/jpeg;base64,')?`<img src="${esc(i)}" alt="" style="width:1.3em;height:1.3em;border-radius:5px;object-fit:cover;vertical-align:-.25em">`:esc(i);
+const bxl=()=>Object.values((CFG().bx)||{});
+const pr=id=>{const e=id[0]==='c'?(bxl()[+id.slice(1)]||{}).e:id,j=CFG().jp||{};return e?(j[e]!=null?j[e]:DP[e]):1};const shop=h=>Object.keys(RL).filter(k=>(RL[k]===(h?'h':'r')||RL[k]==='a')).concat(bxl().map((k,i)=>(!k.e||(RL[k.e]===(h?'h':'r')||RL[k.e]==='a'))?'c'+i:'').filter(Boolean));
+const bd=id=>{if(id[0]==='c'){const k=bxl()[+id.slice(1)];return k&&(!k.e||B[k.e])?[k.i,k.n,k.e?B[k.e][2]:'sans effet',k.e?B[k.e][3]:0,k.e||'']:null}return B[id]?[...B[id],id]:null};
+const pho=f=>new Promise(r=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,64,64);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.7))};im.onerror=()=>r('');im.src=u});
+const boUI=()=>`<section class='card'><label class='chk'><input type='checkbox' id='cbo' ${CF.bo?'checked':''}> Activer les bonus (jetons)</label>${CF.bo?`<label class='chk'><input type='checkbox' id='can' ${CF.an?'checked':''}> Annoncer les bonus à tout le monde</label>${stp('jt','Jetons au départ',S.jt)}${stp('jf','1 jeton toutes les',S.jf+' min')}${stp('jc','Recharge après un bonus',S.jc?S.jc+' min':'Aucune')}<label class='chk'><input type='checkbox' id='cjn' ${CF.jn?'checked':''}> Limiter le nombre de bonus</label>${CF.jn?stp('jl','Maximum par joueur',S.jl):''}<label class='chk'><input type='checkbox' id='cca' ${CF.ca?'checked':''}> Caisses sur la carte</label>${CF.ca?stp('cn','Nombre de caisses',S.cn)+stp('cg','Jetons par caisse',S.cg)+stp('cr','Zone d’apparition autour de toi',S.cr+' m',50):''}<p class='mu' style='margin:10px 0 0'>Prix en jetons</p>${Object.keys(B).map(k=>stp('p_'+k,B[k][0]+' '+B[k][1],S['p_'+k])).join('')}<p class='mu' style='margin:10px 0 0'>Portée des effets</p>${stp('sr','🚨 Sirène',S.sr+' m',50)}${stp('lp','🔭 Longue portée',S.lp+' m',10)}`:`<p class='mu' style='margin:0'>Sans cette case, il n’y a aucun bonus.</p>`}</section>${CF.bo?bxUI():''}`;
+const bxUI=()=>`<section class='card'><label class='chk'><input type='checkbox' id='cx' ${CF.cx?'checked':''}> Bonus personnalisés</label>${CF.cx?`<div class='chips' style='margin:0 0 10px'>${CF.bx.map((k,i)=>`<span class='chip'>${ic(k.i)} ${esc(k.n)}<button data-a='bxd' data-i='${i}' aria-label='Supprimer'>×</button></span>`).join('')}</div><input id='dn' value='${esc(CF.dn)}' maxlength='16' placeholder='Nom du bonus' style='width:100%;margin-bottom:8px'><div class='row' style='gap:8px;margin-bottom:8px'><input id='di' value='${CF.di.startsWith('data:')?'':esc(CF.di)}' maxlength='8' placeholder='Emoji' style='flex:1'><label class='btn out sm' style='flex:1;text-align:center;cursor:pointer'>📷 Photo<input id='df' type='file' accept='image/*' hidden></label></div>${CF.di?`<p class='mu' style='margin:0 0 8px'>Icône : ${ic(CF.di)}</p>`:''}<label class='chk'><input type='checkbox' id='ek' ${CF.ce?'checked':''}> Donner un effet</label>${CF.ce?`<select id='de' style='width:100%;margin-bottom:8px'>${Object.keys(B).map(k=>[k,B[k][0]+' '+B[k][1]+(RL[k]==='h'?' (chasseurs)':RL[k]==='a'?' (tous)':' (fuyards)')]).map(o=>`<option value='${o[0]}' ${CF.de===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`:''}<button class='btn out' data-a='bxa'>Ajouter ce bonus</button><p class='mu' style='margin:8px 0 0'>Il reprend l’effet choisi, avec ton nom et ton icône, et s’achète avec des jetons. Sans effet, c’est un bonus décoratif (1 jeton).</p>`:`<p class='mu' style='margin:0'>Sans cette case, seuls les bonus de base existent.</p>`}</section>`;
+const PK=['head','dur','ps','rad','rd','ri','jt','jf','jc','jl','cn','cg','cr','sr','lp','pc'].concat(['ghost','shield','radar','sprint','jam','force','lr','siren','freeze','decoy'].map(k=>'p_'+k));
+const V={
+prm(){return `<section class='card'><h2>⚙️ Paramètres</h2><label class='chk'><input type='checkbox' id='psn' ${S.sn!==0?'checked':''}> Son</label><label class='chk'><input type='checkbox' id='pvb' ${S.vb!==0?'checked':''}> Vibreur</label><label class='chk'><input type='checkbox' id='ptl' ${S.tl?'checked':''}> Trait de déplacement sur la carte</label><div class='row' style='align-items:center'><b style='flex:1'>Couleur du trait</b><input type='color' id='ptc' value='${esc(S.tc)}' style='flex:none;width:56px;height:40px;padding:2px'></div></section><section class='card'><h2>Préréglage de partie</h2><p class='mu' style='margin-top:0'>${S.pre?'Un préréglage est enregistré : il remplit chaque nouvelle partie.':'Aucun préréglage. Dans « Créer une partie », règle tout puis appuie sur « Enregistrer comme réglage ».'}</p><button class='btn out big' data-a='prd' style='margin-top:0' ${S.pre?'':'disabled'}>Effacer le préréglage</button></section><section class='card'><h2>📊 Statistiques</h2><button class='btn out big' data-a='rst' style='margin-top:0'>Réinitialiser les stats</button><button class='btn out big' data-a='pwc'>${S.pw?'Changer':'Choisir'} le mot de passe</button></section><button class='btn out big' data-a='hm'>Retour</button>`},
+load(){return `<p class='hero mu'>Chargement…</p>`},
+auth(){const f=AM;return `<div class='hero'><div class='logo'>🎯 MANHUNT</div><p class='mu'>Chasseurs contre fuyards, en vrai.</p></div>`+(f?`<section class='card'><h2>${f==='in'?'Connexion':'Inscription'}</h2>${f==='up'?`<input id='au' placeholder='Pseudo' maxlength='14' autocomplete='nickname' style='width:100%;margin-bottom:8px'>`:''}<input id='ae' type='email' placeholder='E-mail' autocomplete='email' style='width:100%;margin-bottom:8px'><input id='ap' type='password' placeholder='Mot de passe' autocomplete='${f==='in'?'current-password':'new-password'}' style='width:100%'><p id='am' style='font-weight:700;color:var(--hu);min-height:1.4em'></p><button class='btn hu big' data-a='sub' style='margin-top:0'>${f==='in'?'Se connecter':'Créer mon compte'}</button>${f==='in'?`<button class='btn out big' data-a='fg'>Mot de passe oublié</button>`:''}<button class='btn out big' data-a='am' data-m=''>Retour</button></section>`:`<button class='btn hu big' data-a='am' data-m='in'>Connexion</button><button class='btn big out' data-a='am' data-m='up'>S’inscrire</button>`)},
+home(){const m=MSG;MSG='';return `<button class='btn out sm' data-a='prm' aria-label='Paramètres' style='float:right;font-size:20px'>⚙️</button><div class='hero'><div class='logo'>🎯 MANHUNT</div><p class='mu'>Salut ${esc(U.n)} !</p></div>${m?`<p class='card center' style='font-weight:700'>${esc(m)}</p>`:''}${rj()}<button class='tile hu' data-a='cr'><b>➕ Créer une partie</b><small>Règle la partie et reçois un code à partager</small></button><button class='tile' data-a='jn'><b>🔑 Rejoindre une partie</b><small>Entre le code donné par l’organisateur</small></button>${hx()}<div class='row' style='margin-top:8px'><button class='btn out sm' style='flex:1' data-a='loc'>Jouer en local</button><button class='btn out sm' style='flex:1' data-a='out'>Se déconnecter</button></div>`},
+create(){return `<section class='card'><h2>Créer une partie</h2><p class='mu' style='margin:0 0 8px'>Ton rôle</p>${seg()}</section><section class='card'><h2>Paramètres</h2>${stp('head','Avance des fuyards',S.head?S.head+' min':'Aucune')}${stp('dur','Durée de la chasse',S.dur+' min',5)}<label class='chk'><input type='checkbox' id='cpt' ${CF.pt?'checked':''}> Ping en temps réel</label>${CF.pt?'':stp('ps','Ping de position',S.ps?'toutes les '+fmtS(S.ps):'Désactivé')}${stp('pc','Portée de capture',S.pc+' m',5)}</section><section class='card'><label class='chk'><input type='checkbox' id='cz' ${CF.zn?'checked':''}> Activer la zone de chasse</label>${CF.zn?`${stp('rad','Rayon de la zone',S.rad+' m',100)}<p class='mu' style='margin:10px 0 0'>Cercle centré sur l’organisateur au lancement, qui rétrécit pendant la chasse. Alerte si on en sort.</p>`:`<p class='mu' style='margin:0'>Sans zone : pas de cercle, pas de rétrécissement et pas d’alerte de sortie.</p>`}</section><section class='card'><label class='chk'><input type='checkbox' id='ck' ${CF.own?'checked':''}> Choisir le code de la partie</label>${CF.own?`<input id='cc' value='${esc(CF.code)}' maxlength='4' placeholder='ABCD' autocomplete='off' autocapitalize='characters' style='width:100%'>`:`<p class='mu' style='margin:0'>Sans cette case, le code est généré automatiquement.</p>`}<p id='ce' style='font-weight:700;color:var(--hu);margin-bottom:0'></p></section><section class='card'><label class='chk'><input type='checkbox' id='cv' ${CF.rv?'checked':''}> Les fuyards voient les chasseurs</label>${CF.rv?`<label class='chk'><input type='checkbox' id='ca' ${CF.ra?'checked':''}> Tout le temps</label>${CF.ra?'':stp('rd','Visibles pendant',S.rd+' s',5)+stp('ri','Toutes les',S.ri+' min')}`:`<p class='mu' style='margin:0'>Sans cette case, les fuyards ne voient jamais les chasseurs.</p>`}</section><section class='card'><label class='chk'><input type='checkbox' id='cb' ${CF.cp?'checked':''}> Activer la boussole pour les chasseurs</label><p class='mu' style='margin:0'>Une flèche avec l’icône et la distance des fuyards visibles.</p></section>${boUI()}<button class='btn out big' data-a='psv'>💾 Enregistrer comme réglage</button><button class='btn hu big' data-a='mkc'>Créer la partie</button><button class='btn out big' data-a='hm'>Retour</button>`},
+join(){return `<section class='card'><h2>Rejoindre une partie</h2><p class='mu' style='margin:0 0 8px'>Ton rôle</p>${seg()}<p class='mu' style='margin:16px 0 8px'>Code de la partie</p><input id='cc' value='${esc(CF.code)}' maxlength='4' placeholder='ABCD' autocomplete='off' autocapitalize='characters' style='width:100%'><p id='ce' style='font-weight:700;color:var(--hu);margin-bottom:0'></p></section><button class='btn hu big' data-a='jc'>Rejoindre</button><button class='btn out big' data-a='hm'>Retour</button>`},
+wait(){return `<div class='hero' style='padding-top:16px'><p class='mu' style='margin:0'>Code de la partie</p><div class='code'>${esc(O.code)}</div><button class='btn out sm' data-a='cp'>Copier le code</button></div><section class='card'><h2>Joueurs <span id='wc' class='mu'></span></h2><div id='wl'></div><button class='btn out sm' data-a='swr' style='margin-top:8px'>🔁 Changer de rôle</button></section>${chatH()}<p id='wg' class='mu center'></p><p class='mu center' style='font-size:12px;margin-top:0'>Réseau : ${esc(O.net||'')}</p>${O.host?`<button class='btn hu big' id='wb' data-a='launch' disabled>🚀 Lancer la partie</button><button class='btn out big' data-a='cancel'>Annuler</button>`:`<p class='mu center'>En attente du lancement par l’organisateur…</p><button class='btn out big' data-a='leave'>Quitter</button>`}`},
+end(){const all=crowd(),rs=all.filter(p=>p.r==='r'),sv=rs.filter(p=>!isOut(p,all)),ct=rs.filter(p=>isOut(p,all)),hw=!sv.length,nm=p=>esc(String(p.n).slice(0,14));
+  return `<section class='card center' style='background:${hw?'var(--hu)':'var(--ru)'};color:#fff'><div style='font-size:56px'>${hw?'🕵️':'🏃'}</div><h1>${hw?'Les chasseurs gagnent !':'Les fuyards gagnent !'}</h1></section><section class='card'><h2>Survivants <span class='mu'>${sv.length}</span></h2>${sv.map(p=>`<div class='pl'>🏃 ${nm(p)}</div>`).join('')||`<p class='mu' style='margin:0'>Aucun.</p>`}</section><section class='card'><h2>Capturés <span class='mu'>${ct.length}</span></h2>${ct.map(p=>`<div class='pl'>🚩 ${nm(p)}</div>`).join('')||`<p class='mu' style='margin:0'>Aucun.</p>`}</section>${O.host?`<button class='btn hu big' data-a='again'>Rejouer avec le même code</button>`:`<p class='mu center'>L’organisateur peut relancer une partie.</p>`}<button class='btn out big' data-a='leave'>Quitter</button>`},
+lobby(){return `<section class="card"><h2>Partie en ligne</h2><p class="mu" style="margin-top:0">Entre ton prénom et ton rôle. L’organisateur crée la partie et partage le code, les autres le saisissent pour rejoindre. Autorise la localisation.</p>
+  <input id="on" placeholder="Ton prénom" maxlength="14" value="${esc(S.on||"")}" style="width:100%;margin-bottom:8px"><input id="oc" placeholder="Code reçu (pour rejoindre)" maxlength="20" value="${esc(S.oc||"")}" style="width:100%;margin-bottom:8px">
+  <select id="or" style="width:100%"><option value="h">🕵️ Chasseur</option><option value="r">🏃 Fuyard</option></select>
+  
+  <p id="oe" style="font-weight:700;color:var(--hu)"></p><button class="btn hu big" data-a="mk">🎲 Créer une partie</button><p class="mu center" style="margin:14px 0 0">ou rejoins avec le code d’un ami :</p><button class="btn big out" data-a="join">Rejoindre avec le code</button><button class="btn big out" data-a="home">Retour</button></section>`},
+live(){return `<section class="card center"><div class="mu">Code de la partie</div><div style="font:700 40px ui-monospace,Menlo,monospace;letter-spacing:.15em">${esc((O.code||"").toUpperCase())}</div><button class="btn out sm" data-a="cp">Copier le code</button></section><section class="card center"><div id="st" style="font-weight:700"></div><div id="er" class="mu"></div></section><div id="mapslot"></div><canvas id="cv"></canvas><canvas id="cp" hidden style="margin:14px auto 0;max-width:300px"></canvas>
+  <section class="card" style="margin-top:14px"><div id="ac"></div><div id="bn" class="bn" style="margin-top:10px"></div></section>
+  <section class="card"><h2>Joueurs</h2><div id="pl"></div></section>${chatH()}<button class="btn big out" data-a="quit">Quitter la partie</button>`},
+setup(){
+  const n=S.names.length;S.hunters=Math.min(Math.max(1,S.hunters),Math.max(1,n-1));
+  return `<button class="btn big out" data-a="lobby" style="margin:0 0 14px">🌍 Mode en ligne : chacun son Android, carte GPS et bonus</button>
+  <section class="card"><h2>Joueurs <span class="mu">${n}</span></h2>
+  <div class="row"><input id="nm" placeholder="Prénom du joueur" maxlength="20" autocomplete="off"><button class="btn" data-a="add">Ajouter</button></div>
+  <div class="chips">${S.names.map((x,i)=>`<span class="chip">${esc(x)}<button data-a="del" data-i="${i}" aria-label="Retirer ${esc(x)}">×</button></span>`).join("")||'<span class="mu">Ajoutez au moins 2 joueurs.</span>'}</div></section>
+  <section class="card"><h2>Réglages</h2>
+  ${stp("hunters","Chasseurs",S.hunters)}
+  ${stp("head","Avance des fuyards",S.head?S.head+" min":"Aucune")}
+  ${stp("dur","Durée de la chasse",S.dur+" min",5)}
+  ${stp("ps","Ping de position",S.ps?"toutes les "+fmtS(S.ps):"Désactivé")}
+  ${stp("rad","Rayon de la zone (en ligne)",S.rad+" m",100)}</section>
+  <button class="btn big" data-a="go" ${n<2?"disabled":""}>Tirer les rôles et lancer</button>
+  ${S.hist.length?`<section class="card" style="margin-top:14px"><h2>Dernières parties</h2>${S.hist.map(h=>`<div class="pl"><span>${new Date(h.d).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})}</span><span>${h.w==="hunters"?"🕵️ Chasseurs":"🏃 Fuyards"} · ${h.c}/${h.n} capturés</span></div>`).join("")}</section>`:""}
+  <details class="card" style="margin-top:14px"><summary><b>Règles du jeu</b></summary><ol>
+  <li>Les rôles sont tirés au hasard : chasseurs et fuyards.</li>
+  <li>Pendant l’avance, les fuyards s’éloignent et les chasseurs restent immobiles.</li>
+  <li>Ensuite la chasse est ouverte : toucher un fuyard le capture.</li>
+  <li>À chaque ping, les fuyards révèlent leur position (message ou photo).</li>
+  <li>Les chasseurs gagnent si tous les fuyards sont capturés, sinon les fuyards gagnent à la fin du temps.</li>
+  <li>Restez dans la zone convenue et restez prudents : ne courez pas sur la route.</li></ol></details>`;
+},
+roles(){
+  const p=G.p[ri],mates=G.p.filter(q=>q.h&&q!==p).map(q=>esc(q.n)).join(", ");
+  return `<section class="card center"><p class="mu">Joueur ${ri+1} / ${G.p.length}</p><h1>${esc(p.n)}</h1>`+(shown
+   ?`<div class="role ${p.h?"hu":"ru"}"><span>${p.h?"🕵️":"🏃"}</span><b>${p.h?"Chasseur":"Fuyard"}</b><p>${p.h?"Attends la fin de l’avance, puis traque les fuyards."+(mates?" Équipe : "+mates+".":""):"Cache-toi et évite les chasseurs."+(S.head?" Tu as "+S.head+" min d’avance.":"")}</p></div><button class="btn big" data-a="next">${ri<G.p.length-1?"Masquer et passer au suivant":"Masquer et lancer la partie"}</button>`
+   :`<p>Prends le téléphone, personne ne doit voir ton écran.</p><button class="btn big" data-a="show">Voir mon rôle</button>`)+`</section>`;
+},
+game(){
+  const rs=G.p.map((p,i)=>({p,i})).filter(x=>!x.p.h),free=rs.filter(x=>x.p.c===null).length;
+  return `<section class="card center"><span id="ph" class="ph"></span><div id="tm" class="timer"></div><p id="sub" class="mu"></p><div id="al" class="alert" hidden></div>
+  <div class="row"><button class="btn" style="flex:1" data-a="pause">${G.paused?"Reprendre":"Pause"}</button><button class="btn out" style="flex:1" data-a="end">${G.ce?"Confirmer la fin ?":"Terminer"}</button></div></section>
+  <section class="card"><h2>Fuyards <span class="mu">${free} / ${rs.length} libres</span></h2>${rs.map(({p,i})=>`<div class="pl"><span>${p.c===null?"🏃":"🚩"} ${esc(p.n)}${p.c!==null?` <small class="mu">capturé à ${fmt(p.c)}</small>`:""}</span>${p.c===null?`<button class="btn hu sm" data-a="cap" data-i="${i}" ${G.ph!=="hunt"?"disabled":""}>Capturé</button>`:`<button class="btn out sm" data-a="undo" data-i="${i}">Annuler</button>`}</div>`).join("")}</section>
+  <section class="card"><h2>Chasseurs</h2><p style="margin:0">🕵️ ${G.p.filter(p=>p.h).map(p=>esc(p.n)).join(", ")}</p></section>`;
+},
+result(){
+  const r=G.p.filter(p=>!p.h),caught=r.filter(p=>p.c!==null).sort((a,b)=>a.c-b.c),free=r.filter(p=>p.c===null),hw=G.w==="hunters";
+  return `<section class="card center res ${hw?"hu":"ru"}"><span>${hw?"🕵️":"🏃"}</span><h1>${hw?"Les chasseurs gagnent !":"Les fuyards gagnent !"}</h1><p>${hw?"Tous les fuyards ont été capturés.":"Au moins un fuyard a survécu."}</p></section>
+  <section class="card"><h2>Survivants <span class="mu">${free.length}</span></h2>${free.map(p=>`<div class="pl">🏃 ${esc(p.n)}</div>`).join("")||'<p class="mu" style="margin:0">Aucun.</p>'}</section>
+  <section class="card"><h2>Capturés <span class="mu">${caught.length}</span></h2>${caught.map(p=>`<div class="pl"><span>🚩 ${esc(p.n)}</span><span class="mu">à ${fmt(p.c)}</span></div>`).join("")||'<p class="mu" style="margin:0">Aucun.</p>'}</section>
+  <button class="btn big" data-a="go">Rejouer avec les mêmes joueurs</button>
+  <button class="btn big out" data-a="home">Retour à l’accueil</button>`;
+}};
+
+function render(){if(!['home','auth','load'].includes(screen)&&!MP.fs&&!(history.state&&history.state.r===1))history.pushState({r:1},'');O.last={};O.cs=-1;{const b=document.getElementById('bnr');if(b)b.remove()}
+  const old=$("#nm"),val=old?old.value:"";
+  if(screen!=="live")mapKill();app.innerHTML=V[screen]();
+  const nm=$("#nm");if(nm)nm.value=val;
+  if(screen==="game")paint(G.paused?G.rl:G.end-sn(),sn());
+  if(screen==="live"){try{mapMount()}catch(x){}lv()}
+  if(screen==="wait")wt();
+}
+function paint(left,now){
+  const h=G.ph==="head",ph=$("#ph");if(!ph)return;
+  ph.textContent=G.paused?"En pause":h?"Avance des fuyards":"La chasse est ouverte";
+  ph.style.background=G.paused?"var(--mu)":h?"var(--ru)":"var(--hu)";
+  $("#tm").textContent=fmt(left);
+  $("#sub").textContent=h?"Chasseurs : restez immobiles jusqu’à la fin du compte à rebours.":G.np?"Prochain ping de position dans "+fmt(G.paused?G.rp:G.np-now):"Pings de position désactivés.";
+  const al=$("#al");al.hidden=!(G.al>now&&!G.paused);al.textContent="📍 Ping ! Fuyards, révélez votre position maintenant.";
+}
+function hunt(now){G.ph="hunt";G.end=now+S.dur*6e4;G.np=S.ps?now+S.ps*1e3:null;beep(2)}
+function begin(){
+  const now=sn();G.paused=false;G.al=0;G.ce=0;screen="game";
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wl=l}).catch(()=>{})}catch(e){}
+  if(S.head>0){G.ph="head";G.end=now+S.head*6e4;beep(1)}else hunt(now);
+  render();scrollTo(0,0);
+}
+function finish(){
+  const r=G.p.filter(p=>!p.h);G.w=r.every(p=>p.c!==null)?"hunters":"runners";
+  S.hist.unshift({d:sn(),w:G.w,n:r.length,c:r.filter(p=>p.c!==null).length});S.hist=S.hist.slice(0,6);save();
+  try{wl&&wl.release()}catch(e){}
+  beep(3);screen="result";render();scrollTo(0,0);
+}
+function tick(){
+  if(screen!=="game"||G.paused)return;
+  const now=sn(),left=G.end-now;
+  if(left<=0){if(G.ph==="head"){hunt(now);render();return}return finish()}
+  if(G.ph==="hunt"&&G.np&&now>=G.np){G.np+=S.ps*1e3;G.al=now+9000;beep(3)}
+  paint(left,now);
+}
+setInterval(tick,250);
+
+const act={
+  add(){const i=$("#nm"),v=i.value.trim();if(!v||S.names.length>=20)return;
+    if(S.names.some(n=>n.toLowerCase()===v.toLowerCase())){i.select();return}
+    S.names.push(v);save();i.value="";render();$("#nm").focus()},
+  del(d){S.names.splice(+d.i,1);save();render()},
+  st(d){const k=d.k,hi=k==="hunters"?Math.max(1,S.names.length-1):LIM[k][1];let dd=+d.d;if(k==="ps"){const v=dd>0?S.ps:S.ps-1;dd=Math.sign(dd)*(v<60?5:v<300?15:60)}S[k]=Math.min(hi,Math.max(LIM[k][0],S[k]+dd));save();render()},
+  go(){const hs=new Set(sh(S.names.map((_,i)=>i)).slice(0,S.hunters));
+    G={p:S.names.map((n,i)=>({n,h:hs.has(i),c:null}))};ri=0;shown=false;screen="roles";render();beep(0);scrollTo(0,0)},
+  show(){shown=true;render()},
+  next(){shown=false;if(ri<G.p.length-1){ri++;render()}else begin()},
+  pause(){const now=sn();
+    if(!G.paused){G.paused=true;G.rl=G.end-now;G.rp=G.np?G.np-now:null}
+    else{G.paused=false;G.end=now+G.rl;if(G.rp!=null)G.np=now+G.rp}
+    render()},
+  cap(d){if(G.ph!=="hunt")return;const p=G.p[+d.i],left=G.paused?G.rl:G.end-sn();
+    p.c=Math.max(0,S.dur*6e4-left);beep(1);
+    if(G.p.filter(q=>!q.h).every(q=>q.c!==null))finish();else render()},
+  undo(d){G.p[+d.i].c=null;render()},
+  end(){if(G.ce){finish();return}G.ce=1;render();setTimeout(()=>{G.ce=0;if(screen==="game")render()},3000)},
+  home(){screen="setup";render();scrollTo(0,0)}
+};
+/* ===== MODE EN LIGNE ===== */
+const B={ghost:["👻","Fantôme","invisible 60 s",60],shield:["🛡️","Bouclier","capture impossible 30 s",30],radar:["📡","Radar","voit tous les fuyards 30 s",30],sprint:["💨","Sprint","invisible aux pings 60 s",60],jam:["📻","Brouilleur","chasseurs flous 60 s",60],force:["🎯","Ping forcé","révèle un fuyard 20 s",20],lr:["🔭","Longue portée","capture à 60 m 45 s",45],siren:["🚨","Sirène","alerte les fuyards proches 10 s",10],freeze:["🧊","Zone figée","la zone ne rétrécit plus 60 s",60],decoy:["🪞","Leurre","les chasseurs voient une fausse position 60 s",60]};const RL={ghost:"r",shield:"r",sprint:"r",jam:"r",radar:"h",force:"h",lr:"h",siren:"h",freeze:"a",decoy:"r"},DP={ghost:3,shield:2,radar:4,sprint:2,jam:3,force:3,lr:2,siren:2,freeze:3,decoy:2};
+const O={n:"",r:"h",host:0,room:null,pos:null,bn:[],fx:{},cap:[],lb:0,z:null,out:0,tc:0,al:0,po:false,last:{},err:""};
+const g0=(v,d)=>v==null?d:v;
+const dist=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b.la-a.la)/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(r(b.lo-a.lo)/2)**2;return 12742e3*Math.asin(Math.sqrt(h))};
+const xy=(p,c)=>({x:(p.lo-c.lo)*Math.cos(c.la*Math.PI/180)*111320,y:(p.la-c.la)*111320});
+const crowd=()=>O.room?O.room.peers().filter(p=>p.presence&&p.presence.n).map(p=>({...p.presence,id:p.id,me:p.isMe})):[];
+const isOut=(p,all)=>!!p.out||all.some(q=>q.r==="h"&&Array.isArray(q.cap)&&q.cap.includes(p.id));
+const phase=(z,now)=>{if(!z)return{k:"wait",t:0};const hs=z.t0+z.h*6e4,end=hs+z.d*6e4;return now<z.t0?{k:"start",t:z.t0-now,hs,end}:now<hs?{k:"head",t:hs-now,hs,end}:now<end?{k:"hunt",t:end-now,hs,end}:{k:"end",t:0,hs,end}};
+const zr=(z,P,now)=>{const C=CFG(),f=C.zf,fr=(C.zt||0)+(f?Math.max(0,Math.min(now,f.e)-f.s):0);return z.r*(P.k==="hunt"||P.k==="end"?1-.6*Math.min(1,Math.max(0,now-fr-P.hs)/(z.d*6e4)):1)};
+const osm=R=>{const o=O.ow;if(o&&(o.busy||(o.at&&dist(O.pos,o.at)<R*.6&&Date.now()-o.t<3e5)))return;const at={la:O.pos.la,lo:O.pos.lo};O.ow=Object.assign(o||{pts:[]},{busy:1,at,t:Date.now()});fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json][timeout:10];way(around:'+Math.round(R*2)+','+at.la+','+at.lo+')[highway~"^(footway|path|pedestrian|track|residential|living_street|service|cycleway|unclassified|tertiary|secondary)$"];out geom;'),{signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(12e3):undefined}).then(r=>r.json()).then(j=>{const p=[];(j.elements||[]).forEach(w=>(w.geometry||[]).forEach((n,i)=>{if(i%2===0)p.push({la:n.lat,lo:n.lon})}));O.ow={pts:p,at,t:Date.now(),ok:p.length>0}}).catch(()=>{O.ow={pts:(O.ow&&O.ow.pts)||[],at,t:Date.now(),ok:false}})};
+const crates=(z,C)=>Array.from({length:C.ca||0},(_,i)=>{let h=(z.t0+i*7919)>>>0;const u=()=>{h=Math.imul(h^h>>>15,2246822519)>>>0;h=(h^h>>>13)>>>0;return h/4294967296},a=u()*6.2832,d=Math.sqrt(u())*.4*z.r;return{la:z.la+d*Math.cos(a)/111320,lo:z.lo+d*Math.sin(a)/(111320*Math.cos(z.la*Math.PI/180))}});
+const setH=(id,h)=>{const e=document.getElementById(id);if(e&&O.last[id]!==h){O.last[id]=h;e.innerHTML=h}};
+function pub(){if(!O.room)return;if(S.rj){S.rj.cap=O.cap;S.rj.out=O.out;S.rj.bn=O.bn;S.rj.tk=O.tk;S.rj.us=O.us;S.rj.cd=O.cd;S.rj.fx=O.fx;save()}const P={n:O.n,r:O.r,fx:O.fx,cap:O.cap,out:O.out,H:O.host?1:0};if(O.pos){P.la=O.pos.la;P.lo=O.pos.lo}if(O.dc&&O.fx.decoy>Date.now())P.dc=O.dc;if(O.an)P.an=O.an;O.room.presence(P).catch(()=>{})}
+function gps(){O.err="";if(!navigator.geolocation){O.err="GPS indisponible sur cet appareil.";return}
+  O.wid=navigator.geolocation.watchPosition(p=>{O.pos={la:p.coords.latitude,lo:p.coords.longitude,a:p.coords.accuracy,h:p.coords.heading,sp:p.coords.speed};O.err=""},()=>{O.err="Localisation refusée ou bloquée : autorise-la, ou ouvre le lien directement dans Chrome."},{enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
+function draw(c,z,P,now,vis){
+  const cv=$("#cv");if(!cv||!c)return;const d=devicePixelRatio||1,W=cv.clientWidth;cv.width=cv.height=Math.round(W*d);
+  const g=cv.getContext("2d");g.scale(d,d);const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  const Rm=(z?z.r:250)*1.15,k=W/2/Rm,h=W/2,X=v=>h+v*k,Y=v=>h-v*k;
+  g.fillStyle=col("--sf");g.fillRect(0,0,W,W);g.lineWidth=1;g.strokeStyle=col("--bd");g.fillStyle=col("--mu");g.font="11px system-ui";
+  const st=Rm>900?500:Rm>400?200:100;for(let r=st;r<Rm*1.4;r+=st){g.beginPath();g.arc(h,h,r*k,0,7);g.stroke();g.fillText(r+" m",h+4,h-r*k+12)}
+  if(z){g.beginPath();g.arc(h,h,zr(z,P,now)*k,0,7);g.strokeStyle=col("--hu");g.lineWidth=3;g.setLineDash([8,6]);g.stroke();g.setLineDash([])}
+  const dot=(p,f,t,w)=>{const o=xy(p,c);g.beginPath();g.arc(X(o.x),Y(o.y),8,0,7);g.fillStyle=f;g.fill();if(w){g.lineWidth=3;g.strokeStyle="#fff";g.stroke()}g.fillStyle=col("--tx");g.font="12px system-ui";g.textAlign="center";g.fillText(t,X(o.x),Y(o.y)-12)};
+  vis.forEach(p=>dot(p,p.r==="h"?col("--hu"):col("--ru"),String(p.n).slice(0,14)));
+  if(O.pos){const o=xy(O.pos,c);g.beginPath();g.arc(X(o.x),Y(o.y),Math.max(8,O.pos.a*k),0,7);g.fillStyle="rgba(40,120,255,.18)";g.fill();dot(O.pos,"#2878ff","Moi",1)}
+  g.fillStyle=col("--tx");g.textAlign="left";g.font="bold 13px system-ui";g.fillText("N ↑",10,20)}
+/* ===== Carte OpenStreetMap (Leaflet) ===== */
+const MP={m:null,el:null,zone:null,acc:null,me:null,pl:{},fs:false,fit:0,fz:0,zc:null};
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pin=(c,t)=>L.divIcon({className:'mk',html:'<i style="background:'+c+'"></i><span>'+esc(t)+'</span>',iconSize:[0,0]});
+function mapBuild(slot){
+  const el=document.createElement('div');el.className='mapw';
+  el.innerHTML='<div id="mapc"></div><div class="mapt">⤢ Plein écran</div><button class="mapb" data-mp="close" aria-label="Fermer la carte" hidden>✕</button><div class="mapq" hidden><button class="mapb" data-mp="me">🎯 Moi</button><button class="mapb" data-mp="zone">⭕ Zone</button><button class="mapb" data-mp="tl">〰️ Trait</button><input type="color" data-mp="tc" style="width:44px;height:34px;border:0;padding:0;background:none"></div>';el.querySelector('[data-mp="tl"]').onclick=()=>{S.tl=S.tl?0:1;save()};const ci=el.querySelector('[data-mp="tc"]');ci.value=S.tc;ci.oninput=e=>{S.tc=e.target.value;save()};
+  slot.appendChild(el);
+  const M=L.map(el.querySelector('#mapc'),{zoomControl:false,zoomSnap:.25,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(M);
+  M.attributionControl.setPrefix(false);M.attributionControl.setPosition('bottomleft');
+  M.setView([48.8566,2.3522],15);
+  MP.zc=L.control.zoom({position:'topleft',zoomInTitle:'Zoom avant',zoomOutTitle:'Zoom arrière'});
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-mp]');
+    if(b){e.stopPropagation();const a=b.dataset.mp;if(a==='close')mapClose();else if(a==='me')mapMe();else if(a==='zone')mapFit();return}
+    if(!MP.fs&&!e.target.closest('a'))mapOpen();
+  });
+  MP.m=M;MP.el=el;
+}
+function mapMount(){
+  const slot=$('#mapslot');if(!slot)return;
+  if(typeof L==='undefined'){slot.innerHTML='<section class="card center mu">Carte indisponible : une connexion est nécessaire pour charger OpenStreetMap.</section>';return}
+  if(!MP.m)mapBuild(slot);else slot.appendChild(MP.el);
+  setTimeout(()=>{if(MP.m)MP.m.invalidateSize()},0);
+}
+function mapFs(on){
+  const M=MP.m;if(!M)return;MP.fs=on;MP.el.classList.toggle('fs',on);
+  ['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'].forEach(k=>M[k][on?'enable':'disable']());
+  if(on)M.addControl(MP.zc);else M.removeControl(MP.zc);
+  MP.el.querySelector('.mapt').hidden=on;
+  MP.el.querySelector('[data-mp="close"]').hidden=!on;
+  MP.el.querySelector('.mapq').hidden=!on;
+  document.body.style.overflow=on?'hidden':'';
+  setTimeout(mapFit,60);
+}
+function mapOpen(){if(!MP.m||MP.fs)return;try{history.pushState({mfs:1},'')}catch(x){}mapFs(true)}
+function mapClose(){if(!MP.m||!MP.fs)return;mapFs(false);try{if(history.state&&history.state.mfs)history.back()}catch(x){}}
+function mapFit(){
+  const M=MP.m;if(!M)return;M.invalidateSize();
+  if(MP.zone)M.fitBounds(MP.zone.getBounds(),{padding:[16,16],animate:false});
+  else if(O.pos)M.setView([O.pos.la,O.pos.lo],17,{animate:false});
+}
+function mapMe(){if(MP.m&&O.pos)MP.m.setView([O.pos.la,O.pos.lo],Math.max(MP.m.getZoom(),17),{animate:true})}
+function mapKill(){
+  if(!MP.m&&!MP.el)return;
+  if(MP.fs){document.body.style.overflow='';try{if(history.state&&history.state.mfs)history.back()}catch(x){}}
+  try{MP.m&&MP.m.remove()}catch(x){}
+  if(MP.el)MP.el.remove();
+  Object.assign(MP,{m:null,el:null,zone:null,acc:null,me:null,pl:{},cm:{},tp:{},tr:{},fs:false,fit:0,fz:0,zc:null});
+}
+function mapUpd(z,P,now,vis,nz){
+  const M=MP.m;if(!M||typeof L==='undefined')return;
+  const hu=cssv('--hu'),ru=cssv('--ru'),zb=MP.el.querySelector('[data-mp="zone"]');if(zb)zb.hidden=!!nz;
+  if(z){
+    const c=[z.la,z.lo],r=zr(z,P,now);
+    if(!MP.zone)MP.zone=L.circle(c,{radius:r,color:hu,weight:3,dashArray:'8 6',fillColor:hu,fillOpacity:.05,interactive:false}).addTo(M);
+    else{MP.zone.setLatLng(c);MP.zone.setRadius(r);MP.zone.setStyle({color:hu,fillColor:hu})}
+    if(!MP.fz){MP.fz=1;MP.fit=1;mapFit()}
+  }else if(!MP.fit&&O.pos){MP.fit=1;mapFit()}
+  if(O.pos){
+    const ll=[O.pos.la,O.pos.lo];
+    if(!MP.me){
+      MP.acc=L.circle(ll,{radius:O.pos.a||10,stroke:false,fillColor:'#2878ff',fillOpacity:.15,interactive:false}).addTo(M);
+      MP.me=L.marker(ll,{icon:pin('#2878ff','Moi'),interactive:false,keyboard:false,zIndexOffset:1000}).addTo(M);
+    }else{MP.me.setLatLng(ll);MP.acc.setLatLng(ll);MP.acc.setRadius(O.pos.a||10)}
+    if(nz&&!MP.fs)M.setView(ll,M.getZoom(),{animate:false});
+  }
+  const Cc=CFG(),cr=Cc.ca>0&&Cc.bo!==0?O.cr||[]:[];MP.cm=MP.cm||{};Object.keys(MP.cm).forEach(k=>{if(!cr[+k]){M.removeLayer(MP.cm[k]);delete MP.cm[k]}});cr.forEach((c,i)=>{if(!c)return;if(MP.cm[i])MP.cm[i].setLatLng([c.la,c.lo]);else MP.cm[i]=L.marker([c.la,c.lo],{icon:L.divIcon({className:'',html:'<div style="font-size:26px">📦</div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false}).addTo(M)});
+  const ids={};
+  vis.forEach(p=>{
+    if(p.la==null||p.lo==null)return;
+    const id=String(p.id),ll=[p.la,p.lo],key=p.r+'|'+p.n,o=MP.pl[id];ids[id]=1;
+    if(!o)MP.pl[id]={key,mk:L.marker(ll,{icon:pin(p.r==='h'?hu:ru,String(p.n).slice(0,14)),interactive:false,keyboard:false}).addTo(M)};
+    else{o.mk.setLatLng(ll);if(o.key!==key){o.key=key;o.mk.setIcon(pin(p.r==='h'?hu:ru,String(p.n).slice(0,14)))}}
+  });
+  const tp=(id,ll)=>{const a=(MP.tr=MP.tr||{})[id]=MP.tr[id]||[],l=a[a.length-1];if(!l||L.latLng(l).distanceTo(ll)>3)a.push(ll)};
+  if(O.pos)tp('me',[O.pos.la,O.pos.lo]);vis.forEach(p=>{if(p.la!=null)tp(String(p.id),[p.la,p.lo])});MP.tp=MP.tp||{};
+  Object.keys(MP.tr).forEach(id=>{const a=MP.tr[id];if(!S.tl||a.length<2){if(MP.tp[id]){M.removeLayer(MP.tp[id]);delete MP.tp[id]}return}if(!MP.tp[id])MP.tp[id]=L.polyline(a,{color:S.tc,weight:3,opacity:.7,interactive:false}).addTo(M);else{MP.tp[id].setLatLngs(a);MP.tp[id].setStyle({color:S.tc})}});
+  Object.keys(MP.pl).forEach(id=>{if(!ids[id]){M.removeLayer(MP.pl[id].mk);delete MP.pl[id]}});
+}
+history.replaceState({r:0},'');history.pushState({r:1},'');
+const goBack=()=>{const sc=screen;if(sc==='home'||sc==='auth'||sc==='load')return;if((sc==='live'||sc==='game')&&!confirm('Quitter la partie ?')){history.pushState({r:1},'');return}({live:()=>act.quit(),wait:()=>act.leave(),end:()=>act.leave(),game:()=>act.home(),result:()=>act.home(),roles:()=>act.home()}[sc]||(()=>act.hm()))()};
+addEventListener('popstate',()=>{if(MP.fs){mapFs(false);return}goBack()});
+function lv(){if(screen==='wait')return wt();if(screen==='end')return en();if(screen!=='live')return;chat();
+  const now=sn(),all=crowd(),C=CFG(),z=C.z||null,P=phase(z,now),hun=O.r==="h",zo=C.zn!==0,zz=z&&zo?z:null;mig(all);
+  const PN={head:hun?'Avance des fuyards : restez immobiles.':'Cours ! Les chasseurs attendent.',hunt:'La chasse est ouverte !'};if(O.pk!==P.k){if(PN[P.k])nt('🎯 Manhunt',PN[P.k]);O.pk=P.k}
+  const rs0=all.filter(p=>p.r==='r');if(z&&(P.k==='end'||((P.k==='head'||P.k==='hunt')&&rs0.length&&rs0.every(p=>isOut(p,all))))){rec();screen='end';render();return}
+  if(O.pos&&now-O.tc>3000){O.tc=now;pub()}
+  if(P.k==="head"||P.k==="hunt"){if(!O.lb){O.lb=now;if(O.tk==null)O.tk=g0(C.jt,10)}else if(C.bo!==0&&now>=O.lb+g0(C.jf,3)*6e4){O.lb=now;O.tk=(O.tk||0)+1;pub();beep(1)}}
+  const pingOn=!!z&&P.k==="hunt"&&(C.pt===1||(z.p>0&&now-P.hs>=z.p*1e3&&(now-P.hs)%(z.p*1e3)<Math.min(2e4,z.p*500)));
+  const hvOn=!hun&&(C.rv===2||(C.rv===1&&P.k==="hunt"&&now-P.hs>=(C.ri||5)*6e4&&(now-P.hs)%((C.ri||5)*6e4)<(C.rd||20)*1e3));
+  if(pingOn!==O.po){O.po=pingOn;if(pingOn){beep(3);nt('📍 Ping',hun?'Les fuyards sont visibles !':'Les chasseurs voient ta position !')}}
+  all.forEach(p=>{const a=p.an;if(!a)return;O.sa=O.sa||{};if(O.sa[p.id]===a.t)return;O.sa[p.id]=a.t;if(C.an!==0&&now-a.t<12e3){O.bu={h:`<div style="font-size:84px">${ic(a.i)}</div><div>${esc(String(p.n).slice(0,14))} a activé<br><b>${esc(a.n)}</b></div>`,u:now+4e3};beep(2);nt('🎁 Bonus',String(p.n)+' a activé '+a.n)}});
+  let bb=document.getElementById('bnr');if(O.bu&&O.bu.u>now){if(!bb){bb=document.createElement('div');bb.id='bnr';bb.style.cssText='position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font:600 28px/1.3 system-ui;color:#fff;background:rgba(0,0,0,.78);pointer-events:none';document.body.appendChild(bb)}if(bb.dataset.u!=O.bu.u){bb.dataset.u=O.bu.u;bb.innerHTML=O.bu.h}}else if(bb)bb.remove();
+  if(!hun&&O.pos){const sr=all.find(p=>p.r==="h"&&p.fx&&p.fx.siren>now&&p.la!=null&&dist(O.pos,p)<=g0(C.sr,150));if(sr&&O.sr!==sr.fx.siren){O.sr=sr.fx.siren;beep(3);nt('🚨 Sirène','Un chasseur est tout près !')}}
+  if(C.z&&C.ca>0&&C.bo!==0&&O.pos&&(P.k==="head"||P.k==="hunt")){const R0=g0(C.cr,150),z0=zr(C.z,P,now);O.cr=O.cr||[];O.ct=O.ct||[];osm(R0);for(let i=0;i<C.ca;i++){let c=O.cr[i];if(c&&dist(O.pos,c)<=20){O.tk=(O.tk||0)+g0(C.cg,2);pub();beep(1);nt('📦 Caisse','+'+g0(C.cg,2)+' jetons');c=null}if(c&&(dist(O.pos,c)>R0*1.5||dist(C.z,c)>z0||now-O.ct[i]>18e4))c=null;if(!c){const pt=(O.ow&&O.ow.pts)||[],ok=O.ow&&O.ow.ok,ring=(a,b)=>pt.filter(n=>{const d=dist(O.pos,n);return d>=a&&d<=b&&dist(C.z,n)<=z0});let w=ring(R0*.3,R0);if(!w.length)w=ring(25,R0*1.5);if(w.length)c=w[Math.floor(Math.random()*w.length)];else if(!ok){for(let k=0;k<12&&!c;k++){const a=Math.random()*6.2832,d=R0*(.3+.7*Math.sqrt(Math.random())),n={la:O.pos.la+d*Math.cos(a)/111320,lo:O.pos.lo+d*Math.sin(a)/(111320*Math.cos(O.pos.la*Math.PI/180))};if(dist(C.z,n)<=z0)c=n}}if(c)O.ct[i]=now}O.cr[i]=c}O.cr.length=C.ca}
+  const rad=(O.fx.radar||0)>now,me=all.find(p=>p.me),meOut=!hun&&!!me&&isOut(me,all);
+  const vis=all.filter(p=>{if(p.me||p.la==null||isOut(p,all))return false;const gh=((p.fx&&p.fx.ghost)||0)>now;return hun?(p.r==="h"||(!gh&&((pingOn&&!(p.fx&&p.fx.sprint>now))||rad||(O.fx.force>now&&p.id===O.pt)))):(p.r==="r"||hvOn)}).map(p=>hun&&p.r==="r"&&p.fx&&p.fx.decoy>now&&p.dc?{...p,la:p.dc.la,lo:p.dc.lo}:!hun&&p.r==="h"&&O.fx.jam>now?{...p,la:p.la+6e-4*Math.sin(now/6e3),lo:p.lo+6e-4*Math.cos(now/6e3)}:p);
+  if(meOut&&!O.mo){O.mo=1;nt('🚩 Capturé','Tu es éliminé de la partie.')}else if(!meOut)O.mo=0;
+  draw(zz?{la:zz.la,lo:zz.lo}:O.pos,zz,P,now,vis);
+  try{mapUpd(zz,P,now,vis,!zo)}catch(x){}
+  const cc=$('#cp');if(cc){if(C.cp)cmp(vis);else cc.hidden=true}
+  const edge=O.pos&&zz?zr(zz,P,now)-dist(O.pos,zz):null;
+  if(edge!==null&&edge<0&&P.k!=="start"&&P.k!=="end"&&now-O.al>6e3){O.al=now;beep(2)}
+  const lab={wait:"En attente du lancement par l’organisateur",start:"Départ dans ",head:"Avance des fuyards : ",hunt:"Chasse ouverte, fin dans ",end:"Partie terminée"}[P.k],surv=all.filter(p=>p.r==="r"&&!isOut(p,all)).map(p=>p.n);
+  setH("st",esc(lab+(P.t?fmt(P.t):""))+(pingOn?"<br>📍 PING : les fuyards sont visibles !":"")+(edge!==null?`<br><small class="mu">${edge<0?"⚠️ Hors zone de "+Math.round(-edge)+" m":"Bord de la zone à "+Math.round(edge)+" m"}</small>`:"")+(meOut?"<br>🚩 Tu as été capturé":"")+(P.k==="end"?"<br>"+(surv.length?"🏃 Survivants : "+esc(surv.join(", ")):"🕵️ Les chasseurs gagnent !"):""));
+  $("#er").textContent=O.err||(!O.pos?"Recherche du signal GPS…":"GPS ±"+Math.round(O.pos.a)+" m · "+all.length+" joueur(s) en ligne");
+  let a="";
+  if(O.host&&!z)a=`<button class="btn big" style="margin:0" data-a="launch" ${O.pos?"":"disabled"}>🚀 Lancer la partie${zo?" (zone centrée ici)":""}</button>`;
+  else if(hun){const t=all.filter(p=>p.r==="r"&&p.la!=null&&O.pos&&!isOut(p,all)).map(p=>({p,d:dist(O.pos,p)})).filter(x=>x.d<=Math.max(60,g0(C.lp,60),g0(C.pc,30))).sort((x,y)=>x.d-y.d)[0],sh=t&&((t.p.fx&&t.p.fx.shield)||0)>now,ok=t&&t.d<=(O.fx.lr>now?g0(C.lp,60):g0(C.pc,30))&&!sh&&P.k==="hunt";
+    a=`<button class="btn hu big" style="margin:0" data-a="cap2" data-n="${t?esc(t.p.id):""}" ${ok?"":"disabled"}>${t?(sh?"🛡️ "+esc(t.p.n)+" est protégé":"Capturer "+esc(t.p.n)+" ("+Math.round(t.d)+" m)"):"Aucun fuyard à portée ("+g0(C.pc,30)+" m)"}</button>`}
+  else a=`<button class="btn out big" style="margin:0" data-a="self" ${meOut?"disabled":""}>🚩 Je me suis fait toucher</button>`;
+  setH("ac",a);
+  const tk=O.tk||0,cdl=Math.max(0,Math.ceil((O.cd-now)/1e3)),lim=C.jl>0&&O.us>=C.jl;
+  setH("bn",C.bo===0?'<span class="mu">Bonus désactivés.</span>':`<div class="mu" style="width:100%">🪙 ${tk} jeton${tk>1?"s":""}${C.jl>0?" · "+O.us+"/"+C.jl+" utilisés":""}${cdl?" · recharge "+cdl+" s":""}</div>`+shop(hun).map(id=>{const b=bd(id),p=pr(id);return b?`<button class="btn out" data-a="bon" data-i="${id}" ${tk<p||cdl||lim||(P.k!=="hunt"&&P.k!=="head")?"disabled":""}>${ic(b[0])} ${esc(b[1])} · ${p} 🪙<br><small class="mu">${b[2]}</small></button>`:""}).join("")+Object.keys(O.fx).filter(k=>O.fx[k]>now&&B[k]).map(k=>`<span class="chip">${B[k][0]} ${Math.ceil((O.fx[k]-now)/1000)} s</span>`).join("")+(C.ca>0&&(O.cr||[]).some(Boolean)?'<button class="btn out" data-a="crx">📦 Caisse inaccessible</button>':''));
+  setH("pl",all.map(p=>`<div class="pl"><span>${isOut(p,all)?"🚩":p.r==="h"?"🕵️":"🏃"} ${esc(String(p.n).slice(0,14))}${p.me?" (toi)":""}</span><span class="mu">${isOut(p,all)?"capturé":p.r==="h"?"chasseur":"fuyard"}</span></div>`).join(""));
+}
+Object.assign(act,{
+  lobby(){screen=U?"home":"auth";render()},
+  mk(){const a="abcdefghjkmnpqrstuvwxyz23456789";let c="";for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];act.join(null,c)},
+  cp(){const b=document.querySelector('[data-a="cp"]');try{navigator.clipboard.writeText(O.code).then(()=>{b.textContent="Copié !"},()=>{b.textContent="Note-le : "+O.code})}catch(x){b.textContent="Note-le : "+O.code}},
+  async join(d,mk){beep(0);const n=$("#on").value.trim(),c=mk||$("#oc").value.trim().toLowerCase().replace(/[^a-z0-9]/g,""),e=$("#oe");
+    if(!n||!c){e.textContent="Entre ton prénom"+(mk?"":" et le code de la partie")+".";return}
+    S.on=n;S.oc=c;save();e.textContent="Connexion…";
+    try{const R=window.claude&&await claude.use("room");if(!R){e.textContent="Le mode en ligne n’est pas disponible ici : ouvre le lien partagé en étant connecté à claude.ai.";return}O.room=await Promise.race([R.join("mh-"+c),new Promise((_,j)=>setTimeout(j,12000))])}catch(x){e.textContent="Impossible de rejoindre la partie. Vérifie ta connexion et ouvre le lien partagé en étant connecté à claude.ai.";return}
+    Object.assign(O,{n,r:$("#or").value,host:!!mk,code:c,bn:[],fx:{},cap:[],out:0,lb:0,tk:null,us:0,cd:0,z:null,last:{},pos:null});
+    gps();try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wl=l}).catch(()=>{})}catch(x){}
+    screen="live";render();pub();O.tm=setInterval(lv,1000)},
+  launch(){if(!O.pos)return;screen='live';render();O.room.setCfg({z:{la:O.pos.la,lo:O.pos.lo,r:S.rad,t0:sn()+15e3,d:S.dur,h:S.head,p:S.ps}});beep(2);lv()},
+  bon(d){const C=CFG(),now=sn(),id=d.i,b=bd(id);if(!b||C.bo===0)return;const p=pr(id);if((O.tk||0)<p||now<O.cd||(C.jl>0&&O.us>=C.jl))return;O.tk-=p;O.us++;O.cd=now+g0(C.jc,2)*6e4;if(b[4]){O.fx[b[4]]=now+b[3]*1e3;if(b[4]==='decoy'&&O.pos)O.dc={la:O.pos.la,lo:O.pos.lo};if(b[4]==='freeze'){const f=C.zf,d=b[3]*1e3;try{O.room.setCfg(f&&now<f.e?{zf:{s:f.s,e:f.e+d}}:{zt:(C.zt||0)+(f?f.e-f.s:0),zf:{s:now,e:now+d}})}catch(x){}}if(b[4]==='force'){const r=crowd().filter(x=>x.r==='r'&&x.la!=null&&!isOut(x,crowd()));O.pt=r.length?r[Math.floor(Math.random()*r.length)].id:null}}O.an={i:b[0],n:b[1],t:now};pub();beep(1);lv()},
+  cap2(d){if(!d.n||O.cap.includes(d.n))return;O.cap.push(d.n);pub();beep(2);lv()},
+  self(){O.out=1;pub();lv()},
+  quit(){clearInterval(O.tm);try{navigator.geolocation.clearWatch(O.wid)}catch(x){}try{wl&&wl.release()}catch(x){}if(O.room)O.room.leave().catch(()=>{});O.room=null;screen=U?"home":"auth";render()}
+});
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&act[b.dataset.a])act[b.dataset.a](b.dataset)});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'){if(e.target.id==='nm')act.add();else if(e.target.id==='au'||e.target.id==='ap')act.sub();else if(e.target.id==='cm')act.say()}});
+const hash=async(k,p)=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(unescape(encodeURIComponent(k+':'+p)))}};
+const gen=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c};
+const seg=()=>`<div class='seg'><button data-a='rl' data-r='h' class='${CF.role==='h'?'on':''}'>🕵️ Chasseur</button><button data-a='rl' data-r='r' class='${CF.role==='r'?'on':''}'>🏃 Fuyard</button></div>`;
+function drop(){S.rj=null;save();clearInterval(O.tm);try{navigator.geolocation.clearWatch(O.wid)}catch(x){}try{wl&&wl.release()}catch(x){}if(O.room)Promise.resolve(O.room.leave()).catch(()=>{});O.room=null}
+const FBC={apiKey:'AIzaSyABfN58h9dCIZ8cj0ruk5kz0BXEvdp1LEU',authDomain:'manhunt-2a649.firebaseapp.com',databaseURL:'https://manhunt-2a649-default-rtdb.europe-west1.firebasedatabase.app',projectId:'manhunt-2a649',storageBucket:'manhunt-2a649.firebasestorage.app',messagingSenderId:'504479850835',appId:'1:504479850835:web:a0a2abd33806330af281a6'};
+/* ===== Lot 2 et 3 : stats, chat, reprise, notifications, appli ===== */
+function nt(t,b){try{if(!('Notification' in window)||Notification.permission!=='granted'||!document.hidden)return;const o={body:b,icon:'icon-192.png',tag:t,renotify:true,vibrate:[200,100,200]};navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(g=>g?g.showNotification(t,o):new Notification(t,o)).catch(()=>{})}catch(e){}}
+function na(){try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function onMsg(v){if(U&&v.u!==U.uid&&O.jt&&v.t>O.jt)nt('💬 '+String(v.n).slice(0,14),v.m)}
+const chatH=()=>`<section class='card'><h2>💬 Chat</h2><div id='cl' style='max-height:150px;overflow:auto;margin-bottom:8px'></div><div class='row'><input id='cm' maxlength='140' placeholder='Écrire un message…' autocomplete='off'><button class='btn' data-a='say'>Envoyer</button></div></section>`;
+function chat(){const m=O.room&&O.room.msgs?O.room.msgs():[];setH('cl',m.slice(-30).map(v=>`<div style='padding:3px 0'><b>${esc(String(v.n).slice(0,14))}</b> ${esc(v.m)}</div>`).join('')||`<span class='mu'>Aucun message.</span>`);const e=$('#cl');if(e&&O.cs!==m.length){O.cs=m.length;e.scrollTop=e.scrollHeight}}
+function rec(){if(O.rec||!O.room)return;O.rec=1;S.rj=null;const all=crowd(),me=all.find(p=>p.me);if(!me)return;
+  const sv=all.filter(p=>p.r==='r'&&!isOut(p,all)).length,o=O.r==='r'&&isOut(me,all),w=O.r==='h'?!sv:!o,t=S.st||{g:0,w:0,c:0,o:0};
+  S.st={g:(t.g||0)+1,w:(t.w||0)+(w?1:0),c:(t.c||0)+O.cap.length,o:(t.o||0)+(o?1:0)};save();
+  try{firebase.database().ref('users/'+U.uid+'/st').set(S.st).catch(()=>{})}catch(x){}
+  nt('🏁 Partie terminée',w?'Tu as gagné !':'Tu as perdu.')}
+const rj=()=>S.rj&&U&&S.rj.u===U.uid?`<button class='tile hu' data-a='resume'><b>↩️ Reprendre la partie ${esc(S.rj.c.toUpperCase())}</b><small>Tu as quitté une partie en cours</small></button>`:'';
+const hx=()=>{const t=S.st;return (t&&t.g?`<section class='card'><h2>📊 Mes stats</h2><div class='row center'>${[['Parties',t.g],['Victoires',t.w],['Captures',t.c],['Capturé',t.o]].map(([l,v])=>`<div style='flex:1'><div style='font:800 24px ui-monospace,Menlo,monospace'>${v||0}</div><small class='mu'>${l}</small></div>`).join('')}</div></section>`:'')+(IP?`<button class='btn out big' data-a='inst' style='margin-top:0;margin-bottom:8px'>📲 Installer l’appli</button>`:'')};
+let IP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();IP=e;if(screen==='home')render()});addEventListener('appinstalled',()=>{IP=null;if(screen==='home')render()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+async function fbJoin(code){
+  try{if(!window.firebase)return null;
+    const fa=firebase.apps.length?firebase.app():firebase.initializeApp(FBC),db=firebase.database(fa);
+    const ok=await new Promise(res=>{const r=db.ref('.info/connected'),t=setTimeout(()=>{r.off();res(false)},6000);r.on('value',s=>{if(s.val()){clearTimeout(t);r.off();res(true)}})});
+    if(!ok)return null;
+    OFF=(await db.ref('.info/serverTimeOffset').once('value')).val()||0;
+    const id=U.uid,g=db.ref('games/'+code.toLowerCase()),base=g.child('p'),cf=g.child('cfg'),me=base.child(id);
+    await Promise.race([me.set({n:U.n,t:sn()}),new Promise((_,j)=>setTimeout(j,6000))]);
+    me.onDisconnect().remove();
+    let cache={},cc={};base.on('value',s=>{cache=s.val()||{}});cf.on('value',s=>{cc=s.val()||{}});
+    const ms=[],ch=g.child('chat').limitToLast(40);ch.on('child_added',s=>{const v=s.val();if(v&&typeof v.m==='string'){ms.push(v);onMsg(v)}});
+    return{msgs:()=>ms,say:m=>g.child('chat').push({u:id,n:U.n,m:m,t:sn()}),peers:()=>Object.keys(cache).map(k=>({id:k,isMe:k===id,presence:cache[k]})),presence:p=>me.update(p),cfg:()=>cc,setCfg:o=>cf.update(o),resetCfg:()=>cf.set({c:sn()}),leave:()=>{base.off();cf.off();ch.off();return me.remove()}}
+  }catch(x){O.fberr=x.message||String(x);return null}}
+const AMSG=c=>({'auth/email-already-in-use':'Cet e-mail a déjà un compte.','auth/invalid-email':'E-mail invalide.','auth/weak-password':'Mot de passe trop faible (6 caractères minimum).','auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.','auth/network-request-failed':'Pas de connexion à Firebase.','auth/operation-not-allowed':'Connexion par e-mail non activée dans Firebase.'}[c]||'Erreur : '+c);
+const CFG=()=>(O.room&&O.room.cfg&&O.room.cfg())||{};
+function mig(all){if(O.room&&!O.host&&all.length&&!all.some(p=>p.H)){const f=[...all].sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)))[0];if(f.me){O.host=true;pub();render()}}}
+function en(){const all=crowd();mig(all);if(!CFG().z){O.rec=0;O.pk=null;O.mo=0;O.cap=[];O.out=0;O.fx={};O.bn=[];O.lb=0;O.tk=null;O.us=0;O.cd=0;O.last={};pub();screen='wait';render()}}
+let HD=null;
+addEventListener('deviceorientationabsolute',e=>{if(e.alpha!=null)HD=(360-e.alpha)%360},true);
+addEventListener('deviceorientation',e=>{if(e.webkitCompassHeading!=null)HD=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)HD=(360-e.alpha)%360},true);
+const hdg=()=>(O.pos&&O.pos.h!=null&&!isNaN(O.pos.h)&&O.pos.sp>1)?O.pos.h:HD;
+const bear=(a,b)=>{const r=x=>x*Math.PI/180,y=Math.sin(r(b.lo-a.lo))*Math.cos(r(b.la)),x=Math.cos(r(a.la))*Math.sin(r(b.la))-Math.sin(r(a.la))*Math.cos(r(b.la))*Math.cos(r(b.lo-a.lo));return(Math.atan2(y,x)*180/Math.PI+360)%360};
+function cmp(vis){
+  const cv=$('#cp');if(!cv)return;cv.hidden=false;const d=devicePixelRatio||1,W=cv.clientWidth;cv.width=cv.height=Math.round(W*d);
+  const g=cv.getContext('2d');g.scale(d,d);const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim(),h=W/2,hd=hdg(),ang=b=>(b-(hd||0))*Math.PI/180;
+  g.fillStyle=col('--sf');g.fillRect(0,0,W,W);g.strokeStyle=col('--bd');g.lineWidth=2;g.beginPath();g.arc(h,h,h-12,0,7);g.stroke();
+  g.fillStyle=col('--mu');g.font='bold 13px system-ui';g.textAlign='center';g.textBaseline='middle';
+  [['N',0],['E',90],['S',180],['O',270]].forEach(([t,b])=>{const a=ang(b);g.fillText(t,h+Math.sin(a)*(h-26),h-Math.cos(a)*(h-26))});
+  g.font='12px system-ui';g.fillText(hd==null?'Cap inconnu : marche un peu':'Devant toi : en haut',h,h);
+  if(!O.pos)return;
+  vis.filter(p=>p.la!=null).forEach(p=>{const a=ang(bear(O.pos,p)),r=h-58,x=h+Math.sin(a)*r,y=h-Math.cos(a)*r;g.fillStyle=col(p.r==='r'?'--ru':'--hu');g.beginPath();g.arc(x,y,15,0,7);g.fill();g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText(String(p.n).charAt(0).toUpperCase(),x,y+1);g.fillStyle=col('--tx');g.font='11px system-ui';g.fillText(Math.round(dist(O.pos,p))+' m',x,y+26)})}
+async function enter(code,host,role,e,rs){
+  na();beep(0);e.textContent='Connexion…';
+  O.room=await fbJoin(code);O.net='Firebase';
+  if(!O.room){e.textContent='Firebase injoignable : '+(O.fberr||'vérifie ta connexion et les règles de la base')+'.';return 0}
+  Object.assign(O,{n:U.n,r:role,host,code,bn:[],fx:{},cap:[],out:0,x:0,lb:0,tk:null,us:0,cd:0,z:null,last:{},pos:null,err:'',pk:null,rec:0,mo:0,jt:sn()});
+  if(rs){O.cap=rs.cap||[];O.out=rs.out||0;O.bn=rs.bn||[];O.fx=rs.fx||{};O.tk=rs.tk==null?null:rs.tk;O.us=rs.us||0;O.cd=rs.cd||0}
+  const hh=()=>O.room.peers().some(p=>!p.isMe&&p.presence&&p.presence.H);
+  for(let i=0;i<(host?3:10);i++){await new Promise(r=>setTimeout(r,500));if(hh())break}
+  const dead=rs?(!O.room.peers().some(p=>!p.isMe)&&!CFG().z):(host?hh():!hh());
+  if(dead){drop();if(host&&!rs)return -1;e.textContent='Aucune partie trouvée avec ce code.';return 0}
+  if(host){try{await O.room.resetCfg();await O.room.setCfg({cp:CF.cp?1:0,zn:CF.zn===0?0:1,rv:CF.rv?(CF.ra?2:1):0,rd:S.rd,ri:S.ri,bx:CF.cx?CF.bx:[],bo:CF.bo?1:0,jt:S.jt,jf:S.jf,jc:S.jc,jl:CF.jn?S.jl:0,jp:Object.keys(B).reduce((a,k)=>(a[k]=S['p_'+k],a),{}),ca:CF.ca?S.cn:0,cg:S.cg,cr:S.cr,pt:CF.pt?1:0,an:CF.an?1:0,sr:S.sr,lp:S.lp,pc:S.pc})}catch(x){}}
+  gps();try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}catch(x){}
+  S.rj={u:U.uid,c:code,r:role,cap:O.cap,out:O.out,bn:O.bn,fx:O.fx,tk:null,us:0,cd:0};save();
+  pub();O.tm=setInterval(lv,1000);screen='wait';render();return 1}
+function wt(){
+  const now=sn(),all=crowd();
+  if(!O.host&&CFG().x){drop();MSG='L’organisateur a annulé la partie.';screen='home';render();return}
+  mig(all);if(CFG().z){screen='live';render();return}
+  if(O.pos&&now-O.tc>3000){O.tc=now;pub()}
+  setH('wc',String(all.length));
+  setH('wl',all.sort((a,b)=>(b.H||0)-(a.H||0)).map(p=>`<div class='pl'><span>${p.H?'👑':p.r==='h'?'🕵️':'🏃'} ${esc(String(p.n).slice(0,14))}${p.me?' (toi)':''}</span><span class='mu'>${p.r==='h'?'chasseur':'fuyard'}</span></div>`).join(''));
+  const g=$('#wg');if(g)g.textContent=O.err||(O.pos?'GPS prêt, précision ±'+Math.round(O.pos.a)+' m':'Recherche du signal GPS…');
+  const b=$('#wb');if(b)b.disabled=!O.pos}
+Object.assign(act,{
+  am(d){AM=d.m||null;render()},
+  async sub(){const m=$('#am'),e=$('#ae').value.trim(),p=$('#ap').value,u=AM==='up'?$('#au').value.trim():'';
+    if(AM==='up'&&u.length<3){m.textContent='Pseudo : 3 caractères minimum.';return}
+    if(!e){m.textContent='Entre ton e-mail.';return}
+    if(p.length<6){m.textContent='Mot de passe : 6 caractères minimum.';return}
+    m.textContent='Connexion…';
+    try{const a=firebase.auth();
+      if(AM==='up'){const c=await a.createUserWithEmailAndPassword(e,p);await c.user.updateProfile({displayName:u});firebase.database().ref('users/'+c.user.uid).update({n:u,t:sn()}).catch(()=>{});U={uid:c.user.uid,n:u}}
+      else await a.signInWithEmailAndPassword(e,p);
+      AM=null;screen='home';render()}
+    catch(x){m.textContent=AMSG(x.code)}},
+  async fg(){const m=$('#am'),e=$('#ae').value.trim();if(!e){m.textContent='Entre ton e-mail, puis appuie de nouveau.';return}
+    try{await firebase.auth().sendPasswordResetEmail(e);m.textContent='E-mail de réinitialisation envoyé.'}catch(x){m.textContent=AMSG(x.code)}},
+  cr(){CF={own:0,code:'',role:CF.role||'h',cp:0,zn:1,rv:0,ra:0,cx:0,bx:[],dn:'',di:'',de:'ghost',bo:1,jn:1,ce:0,ca:0,an:1};if(S.pre){Object.assign(S,S.pre.s);Object.assign(CF,JSON.parse(JSON.stringify(S.pre.c)))}screen='create';render()},
+  crx(){const c=O.cr||[];let b=-1,m=1e9;c.forEach((p,i)=>{if(p){const d=dist(O.pos||p,p);if(d<m){m=d;b=i}}});if(b>=0){c[b]=null;lv()}},
+  rst(){if(!S.pw){alert('Choisis d’abord un mot de passe.');return}const p=prompt('Mot de passe ?');if(p===null)return;if(p!==S.pw){alert('Mot de passe incorrect.');return}if(!confirm('Effacer définitivement toutes tes stats ?'))return;S.st={g:0,w:0,c:0,o:0};save();try{firebase.database().ref('users/'+U.uid+'/st').set(S.st)}catch(x){}render();alert('Stats réinitialisées.')},
+  pwc(){if(S.pw){const o=prompt('Ancien mot de passe ?');if(o===null)return;if(o!==S.pw){alert('Mot de passe incorrect.');return}}const n=prompt('Nouveau mot de passe (4 caractères minimum) ?');if(n===null)return;if(n.length<4){alert('4 caractères minimum.');return}S.pw=n;save();render();alert('Mot de passe enregistré.')},
+  prm(){screen='prm';render()},
+  psv(){S.pre={s:Object.fromEntries(PK.map(k=>[k,S[k]])),c:{cp:CF.cp,zn:CF.zn,rv:CF.rv,ra:CF.ra,cx:CF.cx,bx:CF.bx,bo:CF.bo,jn:CF.jn,ca:CF.ca,pt:CF.pt,an:CF.an}};save();const b=$('[data-a="psv"]');if(b)b.textContent='✅ Réglage enregistré'},
+  prd(){delete S.pre;save();render()},
+  jn(){CF.code='';screen='join';render()},
+  loc(){screen='setup';render()},
+  out(){try{firebase.auth().signOut()}catch(x){}U=null;screen='auth';render()},
+  hm(){screen=U?'home':'auth';render()},
+  rl(d){CF.role=d.r;render()},
+  async mkc(){const e=$('#ce');if(CF.own&&CF.code.length!==4){e.textContent='Le code doit faire 4 caractères (chiffres ou lettres).';return}
+    for(let i=0;i<5;i++){const r=await enter(CF.own?CF.code:gen(),true,CF.role,e);if(r!==-1)return;if(CF.own){e.textContent='Ce code est déjà pris, choisis-en un autre.';return}}
+    e.textContent='Impossible de trouver un code libre, réessaie.'},
+  async jc(){const e=$('#ce');if(CF.code.length!==4){e.textContent='Entre le code à 4 caractères.';return}await enter(CF.code,false,CF.role,e)},
+  async cancel(){try{await O.room.setCfg({x:1})}catch(x){}await new Promise(r=>setTimeout(r,800));drop();MSG='Partie annulée.';screen='home';render()},
+  async again(){try{const K=CFG(),c=K.cp||0,zn=K.zn===0?0:1,rv=K.rv||0,rd=K.rd||20,ri=K.ri||5,bx=K.bx||[];await O.room.resetCfg();await O.room.setCfg(Object.fromEntries(Object.entries({cp:c,zn,rv,rd,ri,bx,bo:K.bo,jt:K.jt,jf:K.jf,jc:K.jc,jl:K.jl,jp:K.jp,ca:K.ca,cg:K.cg,cr:K.cr,pt:K.pt,an:K.an,sr:K.sr,lp:K.lp,pc:K.pc}).filter(e=>e[1]!==undefined)))}catch(x){}},
+  leave(){drop();screen='home';render()}
+});
+Object.assign(act,{
+  swr(){O.r=O.r==='h'?'r':'h';if(S.rj)S.rj.r=O.r;save();pub();wt()},
+  say(){const i=$('#cm'),v=i&&i.value.trim();if(!v||!O.room||!O.room.say)return;try{O.room.say(v.slice(0,140)).catch(()=>{})}catch(x){}i.value='';i.focus()},
+  async resume(){const q=S.rj;if(!q||!U||q.u!==U.uid)return;const e={textContent:''},x=await enter(q.c,false,q.r,e,q);if(x!==1){S.rj=null;save();MSG=e.textContent||'Partie introuvable.';screen='home';render()}},
+  inst(){if(!IP)return;IP.prompt();IP=null;render()}
+});
+app.addEventListener('input',e=>{if(e.target.id==='cc'){const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);e.target.value=v;CF.code=v}});
+app.addEventListener('change',e=>{if(e.target.id==='cv'){CF.rv=e.target.checked?1:0;render()}if(e.target.id==='ca'){CF.ra=e.target.checked?1:0;render()}if(e.target.id==='cb')CF.cp=e.target.checked?1:0;if(e.target.id==='cz'){CF.zn=e.target.checked?1:0;render()}if(e.target.id==='ck'){CF.own=e.target.checked?1:0;render();const c=$('#cc');if(c)c.focus()}});
+app.addEventListener('input',e=>{if(e.target.id==='dn')CF.dn=e.target.value;if(e.target.id==='di')CF.di=e.target.value.trim()});
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='psn'){S.sn=t.checked?1:0;save()}if(t.id==='pvb'){S.vb=t.checked?1:0;save()}if(t.id==='ptl'){S.tl=t.checked?1:0;save()}if(t.id==='ptc'){S.tc=t.value;save()}if(t.id==='cpt'){CF.pt=t.checked?1:0;render()}if(t.id==='can')CF.an=t.checked?1:0;if(t.id==='cx'){CF.cx=t.checked?1:0;render()}if(t.id==='cbo'){CF.bo=t.checked?1:0;render()}if(t.id==='cca'){CF.ca=t.checked?1:0;render()}if(t.id==='cjn'){CF.jn=t.checked?1:0;render()}if(t.id==='ek'){CF.ce=t.checked?1:0;render()}if(t.id==='de')CF.de=t.value;if(t.id==='df'&&t.files[0])pho(t.files[0]).then(v=>{if(v){CF.di=v;render()}})});
+Object.assign(act,{bxa(){const n=(CF.dn||'').trim().slice(0,16);if(!n||CF.bx.length>=8)return;CF.bx.push({n,i:CF.di||'🎁',e:CF.ce?CF.de:''});CF.dn='';CF.di='';render()},bxd(d){CF.bx.splice(+d.i,1);render()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&O.room){try{navigator.geolocation.clearWatch(O.wid)}catch(x){}gps();try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}catch(x){}}});
+try{const fa=firebase.apps.length?firebase.app():firebase.initializeApp(FBC);fa.auth().onAuthStateChanged(u=>{if(u){U={uid:u.uid,n:u.displayName||(u.email||'').split('@')[0]};try{firebase.database().ref('users/'+u.uid+'/st').once('value').then(q=>{const v=q.val();S.st=v&&typeof v==='object'?v:{g:0,w:0,c:0,o:0};save();if(screen==='home')render()}).catch(()=>{})}catch(x){}if(screen==='load'||screen==='auth')screen='home'}else{U=null;if(screen==='load'||screen==='home')screen='auth'}render()})}catch(x){screen='auth'}
+render();
+</script>
+</body>
+</html>
